@@ -49,8 +49,3 @@ Use the `get_github_issue` workflow to fetch issue details and comments for cont
 ### Creating PRs
 
 Use the `create_github_pr` workflow to create pull requests with AI-generated descriptions.
-
-## License
-
-MIT
-
