@@ -16,6 +16,7 @@ app.get('/health', (req, res) => {
 // Auth endpoints
 app.post('/api/auth/register', userController.register.bind(userController));
 app.post('/api/auth/login', userController.login.bind(userController));
+app.post('/api/auth/refresh', userController.refreshToken.bind(userController));
 app.get('/api/auth/verify', userController.verifyToken.bind(userController));
 
 const PORT = process.env.PORT || 3000;
