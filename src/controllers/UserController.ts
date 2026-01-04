@@ -39,8 +39,8 @@ export class UserController {
         return;
       }
 
-      const token = await this.authService.login(email, password);
-      res.json({ token });
+      const { token, refreshToken } = await this.authService.login(email, password);
+      res.json({ token, refreshToken });
     } catch (error) {
       if (error instanceof Error && error.message === 'Invalid credentials') {
         res.status(401).json({ error: error.message });
@@ -63,6 +63,26 @@ export class UserController {
       res.json({ user: decoded });
     } catch (error) {
       if (error instanceof Error && error.message.includes('Invalid or expired')) {
+        res.status(401).json({ error: error.message });
+      } else {
+        res.status(500).json({ error: 'Internal server error' });
+      }
+    }
+  }
+
+  async refreshToken(req: Request, res: Response): Promise<void> {
+    try {
+      const { refreshToken } = req.body;
+
+      if (!refreshToken) {
+        res.status(400).json({ error: 'Refresh token is required' });
+        return;
+      }
+
+      const { token, refreshToken: newRefreshToken } = await this.authService.refreshAccessToken(refreshToken);
+      res.json({ token, refreshToken: newRefreshToken });
+    } catch (error) {
+      if (error instanceof Error && (error.message === 'Invalid refresh token' || error.message === 'Refresh token expired')) {
         res.status(401).json({ error: error.message });
       } else {
         res.status(500).json({ error: 'Internal server error' });
