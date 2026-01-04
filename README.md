@@ -20,7 +20,7 @@ This repository contains a simple authentication service with intentional issues
 
 This codebase has several intentional issues that can be used to test the MCP workflows:
 
-1. **Token Expiration**: Fixed 1-hour expiry, no refresh token support
+1. ~~**Token Expiration**: Fixed 1-hour expiry, no refresh token support~~ ✅ Fixed with refresh token support
 2. **Security**: JWT secret uses default value, should be in environment variables
 3. **Email Validation**: Basic email validation, could be improved
 4. **Error Handling**: Generic error messages, could be more specific
@@ -36,7 +36,8 @@ npm run dev
 ## API Endpoints
 
 - `POST /api/auth/register` - Register a new user
-- `POST /api/auth/login` - Login and get JWT token
+- `POST /api/auth/login` - Login and get JWT access token and refresh token
+- `POST /api/auth/refresh` - Refresh access token using refresh token
 - `GET /api/auth/verify` - Verify JWT token
 - `GET /health` - Health check
 
