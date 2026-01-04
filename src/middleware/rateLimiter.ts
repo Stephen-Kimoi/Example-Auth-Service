@@ -42,6 +42,15 @@ export function createRateLimiter(options: RateLimitOptions) {
     // Check if limit exceeded
     if (store[key].count > maxRequests) {
       const retryAfter = Math.ceil((store[key].resetTime - now) / 1000);
+      
+      // Log rate limit violation for monitoring
+      console.warn(`[Rate Limit] IP ${key} exceeded limit: ${store[key].count}/${maxRequests} requests`, {
+        ip: key,
+        path: req.path,
+        method: req.method,
+        timestamp: new Date().toISOString(),
+      });
+      
       res.status(429).json({
         error: 'Too many requests',
         message: `Rate limit exceeded. Try again in ${retryAfter} seconds.`,
