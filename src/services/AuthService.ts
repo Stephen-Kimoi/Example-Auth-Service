@@ -10,9 +10,13 @@ interface User {
 // In-memory user store (for testing purposes)
 const users: Map<string, User> = new Map();
 
+// In-memory refresh token store (for testing purposes)
+const refreshTokens: Map<string, { userId: string; email: string; expiresAt: number }> = new Map();
+
 export class AuthService {
   private readonly JWT_SECRET: string;
   private readonly TOKEN_EXPIRY: string = '1h'; // Fixed expiry - this is an issue to fix
+  private readonly REFRESH_TOKEN_EXPIRY_DAYS: number = 7; // 7 days for refresh tokens
 
   constructor() {
     // TODO: Move to environment variable
@@ -51,12 +55,12 @@ export class AuthService {
   }
 
   /**
-   * Authenticate user and generate token
+   * Authenticate user and generate tokens
    * @param email User email
    * @param password Plain text password
-   * @returns JWT token
+   * @returns Object with access token and refresh token
    */
-  async login(email: string, password: string): Promise<string> {
+  async login(email: string, password: string): Promise<{ token: string; refreshToken: string }> {
     const user = Array.from(users.values()).find(u => u.email === email);
     if (!user) {
       throw new Error('Invalid credentials');
@@ -67,14 +71,24 @@ export class AuthService {
       throw new Error('Invalid credentials');
     }
 
-    // Generate token - currently no refresh token support
+    // Generate access token
     const token = jwt.sign(
       { userId: user.id, email: user.email },
       this.JWT_SECRET,
       { expiresIn: this.TOKEN_EXPIRY }
     );
 
-    return token;
+    // Generate refresh token
+    const refreshToken = this.generateRefreshToken();
+    const expiresAt = Date.now() + this.REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000;
+    
+    refreshTokens.set(refreshToken, {
+      userId: user.id,
+      email: user.email,
+      expiresAt,
+    });
+
+    return { token, refreshToken };
   }
 
   /**
@@ -91,8 +105,50 @@ export class AuthService {
     }
   }
 
+  /**
+   * Refresh access token using refresh token
+   * @param refreshToken Refresh token string
+   * @returns New access token and refresh token
+   */
+  async refreshAccessToken(refreshToken: string): Promise<{ token: string; refreshToken: string }> {
+    const tokenData = refreshTokens.get(refreshToken);
+    
+    if (!tokenData) {
+      throw new Error('Invalid refresh token');
+    }
+
+    if (tokenData.expiresAt < Date.now()) {
+      refreshTokens.delete(refreshToken);
+      throw new Error('Refresh token expired');
+    }
+
+    // Generate new access token
+    const token = jwt.sign(
+      { userId: tokenData.userId, email: tokenData.email },
+      this.JWT_SECRET,
+      { expiresIn: this.TOKEN_EXPIRY }
+    );
+
+    // Generate new refresh token and invalidate old one
+    refreshTokens.delete(refreshToken);
+    const newRefreshToken = this.generateRefreshToken();
+    const expiresAt = Date.now() + this.REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000;
+    
+    refreshTokens.set(newRefreshToken, {
+      userId: tokenData.userId,
+      email: tokenData.email,
+      expiresAt,
+    });
+
+    return { token, refreshToken: newRefreshToken };
+  }
+
   private generateUserId(): string {
     return `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  }
+
+  private generateRefreshToken(): string {
+    return `refresh_${Date.now()}_${Math.random().toString(36).substr(2, 16)}`;
   }
 }
 
