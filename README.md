@@ -15,6 +15,7 @@ This repository contains a simple authentication service with intentional issues
 - User login with JWT tokens
 - Token verification
 - Basic Express.js API
+- Rate limiting for authentication endpoints (5 requests per 15 minutes)
 
 ## Known Issues (For Testing)
 
